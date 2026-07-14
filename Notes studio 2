@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NotesForge — Premium AI Notes & Book Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Cinzel:wght@500;700;900&family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&family=Great+Vibes&family=Special+Elite&family=Marcellus&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ============ BASE ============ */
+:root{
+  --ui-accent:#7C5CFC;
+  --fs-scale:1;
+  --lh-scale:1;
+}
+*{box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:radial-gradient(circle at 15% 0%,#EEEBFF 0%,#F4F5F7 45%),radial-gradient(circle at 100% 100%,#FDEEF3 0%,#F4F5F7 40%),#F4F5F7;min-height:100vh;}
+.mm{ } /* marker */
+.glass{ background:rgba(255,255,255,.7); backdrop-filter:blur(10px); }
+.hero-noise{
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(124,92,252,.10) 0%, transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(233,150,180,.14) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(52,168,116,.08) 0%, transparent 40%);
+}
+
+/* Hide scrollbar niceties */
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:#cbd0d8;border-radius:8px;}
+
+/* ============ SCREENS ============ */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ============ TEMPLATE GALLERY CARD SWATCH ============ */
+.tpl-card{transition:.28s ease; cursor:pointer; background:rgba(255,255,255,.85); backdrop-filter:blur(6px);}
+.tpl-card:hover{transform:translateY(-6px); box-shadow:0 18px 40px rgba(80,60,180,.16);}
+.tpl-swatch{aspect-ratio:210/297; border-radius:10px; overflow:hidden; position:relative; box-shadow:0 6px 18px rgba(0,0,0,.12);}
+
+/* ============ A4 PAGE CORE ============ */
+.a4-page{
+  width:210mm;
+  height:297mm;
+  position:relative;
+  box-sizing:border-box;
+  margin:0 auto;
+  overflow:hidden;
+  box-shadow:0 10px 40px rgba(0,0,0,.18);
+  flex-shrink:0;
+}
+.page-inner{
+  position:absolute; inset:15mm;
+  display:flex; flex-direction:column;
+}
+.page-header{height:50mm; flex-shrink:0; position:relative;}
+.page-footer{height:12mm; flex-shrink:0; position:relative;}
+.page-content{
+  flex:1 1 auto;
+  overflow:hidden;
+  padding:6mm 4mm;
+}
+.page-content p{ margin:0 0 3.2mm 0; text-align:justify; }
+.page-content p:last-child{margin-bottom:0;}
+
+/* Measurer clone (offscreen, exact same content box as .page-content) */
+#measurer-wrap{
+  position:absolute; left:-99999px; top:0; visibility:hidden; pointer-events:none;
+}
+
+/* ============ SCALED PREVIEW WRAPPER ============ */
+#previewScaleWrap{ transform-origin: top center; }
+
+/* ============================================================
+   TEMPLATE 1 — ROYAL BLUE
+   ============================================================ */
+.theme-1{ background:radial-gradient(circle at 100% 0%,#F3ECD6 0%,#FBF9F3 38%),linear-gradient(160deg,#FBF9F3 0%,#F6F1E3 100%); color:#1B2A4A; font-family:'EB Garamond',serif; }
+.theme-1 .page-inner{ border:2px solid #C9A227; box-shadow:inset 0 0 0 6px #FBF9F3, inset 0 0 0 7px #C9A227; padding:8mm; background:radial-gradient(circle at 50% 0%, rgba(201,162,39,.06), transparent 60%); }
+.theme-1 .page-inner::before, .theme-1 .page-inner::after{ content:"◆"; position:absolute; color:#C9A227; font-size:10px; }
+.theme-1 .page-inner::before{ top:2mm; left:2mm; }
+.theme-1 .page-inner::after{ bottom:2mm; right:2mm; }
+.theme-1 .chap-num{ font-family:'Playfair Display',serif; font-weight:900; font-size:34pt; color:#C9A227; line-height:1; }
+.theme-1 .chap-title{ font-family:'Playfair Display',serif; font-weight:700; font-size:20pt; color:#0B1F3A; margin-top:2mm; }
+.theme-1 .chap-sub{ font-style:italic; color:#4A5A7A; font-size:11pt; margin-top:1mm; }
+.theme-1 .chap-rule{ height:2px; width:26mm; background:linear-gradient(90deg,#C9A227,transparent); margin:3mm 0; }
+.theme-1 .writer{ font-size:9.5pt; letter-spacing:.12em; text-transform:uppercase; color:#8A6D1D; margin-top:2mm;}
+.theme-1 .page-content{ font-size:calc(11.5pt * var(--fs-scale)); line-height:calc(1.65 * var(--lh-scale)); }
+.theme-1 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:9mm; height:9mm; border-radius:50%; background:#0B1F3A; color:#F3D98A; display:flex; align-items:center; justify-content:center; font-size:9pt; font-family:'Playfair Display',serif; border:1px solid #C9A227; }
+
+/* ============================================================
+   TEMPLATE 2 — MODERN GREEN
+   ============================================================ */
+.theme-2{ background:radial-gradient(circle at 0% 100%,#E4F6EC 0%,#FFFFFF 45%),#FFFFFF; color:#173C2E; font-family:'Poppins',sans-serif; }
+.theme-2 .page-inner{ border:1.5px solid #0F5132; border-radius:14px; padding:9mm; background:linear-gradient(165deg,#F3FBF6 0mm,#FFFFFF 55mm,#FFFFFF 100%);}
+.theme-2 .chap-num{ display:inline-flex; align-items:center; justify-content:center; width:16mm; height:16mm; border-radius:12px; background:#0F5132; color:#fff; font-weight:700; font-size:16pt; }
+.theme-2 .chap-title{ font-weight:700; font-size:18pt; color:#0F5132; margin-top:3mm; }
+.theme-2 .chap-sub{ color:#3E6656; font-size:10.5pt; margin-top:1mm; }
+.theme-2 .chap-rule{ height:4px; width:20mm; background:#34A874; border-radius:4px; margin:3mm 0; }
+.theme-2 .writer{ font-size:9pt; color:#0F5132; background:#E3F5EB; display:inline-block; padding:1mm 3mm; border-radius:20px; margin-top:2mm; font-weight:600;}
+.theme-2 .page-content{ font-size:calc(11pt * var(--fs-scale)); line-height:calc(1.7 * var(--lh-scale)); }
+.theme-2 .pg-num{ position:absolute; bottom:0; right:0; background:#0F5132; color:#fff; font-size:9pt; font-weight:600; padding:1.2mm 4mm; border-radius:20px 20px 0 20px; }
+
+/* ============================================================
+   TEMPLATE 3 — ELEGANT PURPLE
+   ============================================================ */
+.theme-3{ background:radial-gradient(circle at 100% 0%,#F1E2F5 0%,#FAF6FC 40%),linear-gradient(170deg,#FAF6FC,#F6EEFA); color:#3D2748; font-family:'Cormorant Garamond',serif; }
+.theme-3 .page-inner{ border:.75px solid #C7A2D1; padding:10mm; background:radial-gradient(circle at 50% 100%, rgba(199,162,209,.10), transparent 55%); }
+.theme-3 .chap-num{ font-family:'Cormorant Garamond',serif; font-style:italic; font-weight:600; font-size:13pt; color:#8A5DA6; letter-spacing:.2em; text-transform:uppercase;}
+.theme-3 .chap-title{ font-family:'Cormorant Garamond',serif; font-weight:600; font-size:26pt; color:#4B2E5B; margin-top:2mm; }
+.theme-3 .chap-sub{ font-style:italic; color:#8A5DA6; font-size:12pt; margin-top:1mm; }
+.theme-3 .chap-rule{ text-align:center; color:#C7A2D1; margin:3mm 0; font-size:11pt; }
+.theme-3 .chap-rule::after{ content:"❦"; }
+.theme-3 .writer{ font-style:italic; font-size:10.5pt; color:#6B4A7D; margin-top:2mm; }
+.theme-3 .page-content{ font-size:calc(12.5pt * var(--fs-scale)); line-height:calc(1.75 * var(--lh-scale)); font-style:normal; }
+.theme-3 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-family:'Cormorant Garamond',serif; font-style:italic; color:#8A5DA6; font-size:10.5pt; }
+
+/* ============================================================
+   TEMPLATE 4 — GOLDEN ACADEMIC
+   ============================================================ */
+.theme-4{ background:radial-gradient(circle at 0% 0%,#F5E7C4 0%,#FBF3DF 40%),linear-gradient(170deg,#FBF3DF,#F7ECD3); color:#3A2A1A; font-family:'EB Garamond',serif; }
+.theme-4 .page-inner{ border-top:4px double #7A2E2E; border-bottom:4px double #7A2E2E; border-left:1px solid #B08D3E; border-right:1px solid #B08D3E; padding:9mm; background:radial-gradient(circle at 50% 0%, rgba(122,46,46,.05), transparent 60%); }
+.theme-4 .chap-num{ font-family:'EB Garamond',serif; font-weight:600; font-size:12pt; letter-spacing:.15em; color:#7A2E2E; text-transform:uppercase; }
+.theme-4 .chap-title{ font-family:'EB Garamond',serif; font-weight:600; font-size:22pt; color:#3A2A1A; margin-top:2mm; }
+.theme-4 .chap-sub{ color:#7A2E2E; font-size:11pt; font-style:italic; margin-top:1mm; }
+.theme-4 .chap-rule{ height:1px; background:#B08D3E; margin:3mm 0; }
+.theme-4 .writer{ font-size:10pt; color:#7A2E2E; margin-top:2mm; }
+.theme-4 .page-content{ font-size:calc(11.5pt * var(--fs-scale)); line-height:calc(1.65 * var(--lh-scale)); }
+.theme-4 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-size:10pt; color:#3A2A1A;}
+
+/* ============================================================
+   TEMPLATE 5 — DARK LUXURY
+   ============================================================ */
+.theme-5{ background:radial-gradient(circle at 50% 0%,#1E1B12 0%,#111111 55%),linear-gradient(180deg,#141414,#0A0A0A); color:#EDE3C6; font-family:'Cinzel',serif; }
+.theme-5 .page-inner{ border:1px solid #D4AF37; padding:9mm; background:radial-gradient(circle at 50% 15%, rgba(212,175,55,.06), transparent 60%); }
+.theme-5 .page-inner::before{ content:""; position:absolute; inset:3mm; border:1px solid #6B5A22; pointer-events:none; }
+.theme-5 .chap-num{ font-family:'Cinzel',serif; font-weight:900; font-size:30pt; color:transparent; -webkit-text-stroke:1px #D4AF37; }
+.theme-5 .chap-title{ font-family:'Cinzel',serif; font-weight:700; font-size:17pt; color:#D4AF37; margin-top:2mm; letter-spacing:.05em;}
+.theme-5 .chap-sub{ color:#A79769; font-size:9.5pt; letter-spacing:.1em; text-transform:uppercase; margin-top:1mm; }
+.theme-5 .chap-rule{ height:1px; width:20mm; background:#D4AF37; margin:3mm 0; }
+.theme-5 .writer{ font-size:9pt; color:#D4AF37; margin-top:2mm; letter-spacing:.1em;}
+.theme-5 .page-content{ font-family:'EB Garamond',serif; font-size:calc(11.5pt * var(--fs-scale)); line-height:calc(1.7 * var(--lh-scale)); color:#E8E2CE; }
+.theme-5 .pg-num{ position:absolute; bottom:0; right:0; border:1px solid #D4AF37; color:#D4AF37; font-size:9pt; padding:1mm 3mm; }
+
+/* ============================================================
+   TEMPLATE 6 — MINIMAL WHITE PROFESSIONAL
+   ============================================================ */
+.theme-6{ background:linear-gradient(170deg,#FFFFFF 0%,#FAFAFA 100%); color:#1A1A1A; font-family:'Inter',sans-serif; }
+.theme-6 .page-inner{ border-top:1px solid #E2E2E2; padding-top:6mm; }
+.theme-6 .chap-num{ font-size:10pt; color:#9A9A9A; letter-spacing:.2em; font-weight:600; }
+.theme-6 .chap-title{ font-weight:700; font-size:19pt; color:#111; margin-top:2mm; letter-spacing:-.01em;}
+.theme-6 .chap-sub{ color:#6B6B6B; font-size:10.5pt; margin-top:1mm; }
+.theme-6 .chap-rule{ height:2px; width:14mm; background:#111; margin:3mm 0; }
+.theme-6 .writer{ font-size:9.5pt; color:#9A9A9A; margin-top:2mm; }
+.theme-6 .page-content{ font-size:calc(11pt * var(--fs-scale)); line-height:calc(1.65 * var(--lh-scale)); }
+.theme-6 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-size:9.5pt; color:#9A9A9A; }
+
+/* ============================================================
+   TEMPLATE 7 — ROSE GOLD BLUSH
+   ============================================================ */
+.theme-7{ background:radial-gradient(circle at 100% 0%,#FBE4EA 0%,#FDF2F5 45%),radial-gradient(circle at 0% 100%,#FCE9DE 0%,#FDF2F5 40%); color:#5C3A3F; font-family:'Cormorant Garamond',serif; }
+.theme-7 .page-inner{ border:1px solid #E4B7BF; border-radius:2px; padding:9mm; position:relative; }
+.theme-7 .page-inner::before{ content:""; position:absolute; inset:3mm; border:1px solid #F0D3D9; border-radius:1px; }
+.theme-7 .chap-num{ font-family:'Great Vibes',cursive; font-size:26pt; color:#B76E79; line-height:1; }
+.theme-7 .chap-title{ font-family:'Cormorant Garamond',serif; font-weight:600; font-size:23pt; color:#7A4650; margin-top:2mm; }
+.theme-7 .chap-sub{ font-style:italic; color:#B76E79; font-size:11pt; margin-top:1mm; }
+.theme-7 .chap-rule{ height:1px; width:22mm; background:linear-gradient(90deg,#B76E79,transparent); margin:3mm 0; }
+.theme-7 .writer{ font-family:'Great Vibes',cursive; font-size:14pt; color:#B76E79; margin-top:1mm; }
+.theme-7 .page-content{ font-size:calc(12pt * var(--fs-scale)); line-height:calc(1.75 * var(--lh-scale)); }
+.theme-7 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:8mm; height:8mm; border-radius:50%; border:1px solid #E4B7BF; color:#B76E79; display:flex; align-items:center; justify-content:center; font-size:9pt; font-family:'Cormorant Garamond',serif; }
+
+/* ============================================================
+   TEMPLATE 8 — CORPORATE NAVY SLATE
+   ============================================================ */
+.theme-8{ background:linear-gradient(155deg,#F4F6F9 0%,#E9EDF3 100%); color:#1E2A3A; font-family:'Montserrat',sans-serif; }
+.theme-8 .page-inner{ padding:0; }
+.theme-8 .page-inner::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:3mm; background:linear-gradient(180deg,#16233F,#233A63); }
+.theme-8 .page-header, .theme-8 .page-content, .theme-8 .page-footer{ padding-left:8mm; }
+.theme-8 .chap-num{ display:inline-block; background:#16233F; color:#fff; font-weight:800; font-size:11pt; letter-spacing:.1em; padding:1.5mm 4mm; }
+.theme-8 .chap-title{ font-weight:800; font-size:19pt; color:#16233F; margin-top:3mm; letter-spacing:-.01em; }
+.theme-8 .chap-sub{ color:#5A6B85; font-size:10.5pt; margin-top:1mm; text-transform:uppercase; letter-spacing:.05em; }
+.theme-8 .chap-rule{ height:2px; width:100%; max-width:60mm; background:#C9A227; margin:3mm 0; }
+.theme-8 .writer{ font-size:9.5pt; color:#16233F; font-weight:600; margin-top:2mm; }
+.theme-8 .page-content{ font-size:calc(11pt * var(--fs-scale)); line-height:calc(1.7 * var(--lh-scale)); }
+.theme-8 .pg-num{ position:absolute; bottom:0; right:0; background:#16233F; color:#fff; font-weight:700; font-size:9pt; padding:1.2mm 4mm; }
+
+/* ============================================================
+   TEMPLATE 9 — BOTANICAL SAGE
+   ============================================================ */
+.theme-9{ background:radial-gradient(circle at 90% 5%,#E2ECDF 0%,#F4F8F2 45%),radial-gradient(circle at 5% 95%,#DCE9DA 0%,#F4F8F2 40%); color:#2E3B2A; font-family:'Marcellus',serif; }
+.theme-9 .page-inner{ border:1px solid #9DB48F; border-radius:16px; padding:9mm; }
+.theme-9 .chap-num{ display:inline-flex; align-items:center; justify-content:center; width:15mm; height:15mm; border-radius:50% 50% 50% 4px; background:#5C7A4E; color:#F4F8F2; font-weight:700; font-size:14pt; }
+.theme-9 .chap-title{ font-family:'Marcellus',serif; font-size:20pt; color:#3E5233; margin-top:3mm; }
+.theme-9 .chap-sub{ color:#6B8560; font-size:10.5pt; font-style:italic; margin-top:1mm; }
+.theme-9 .chap-rule{ height:3px; width:18mm; background:#9DB48F; border-radius:3px; margin:3mm 0; }
+.theme-9 .writer{ font-size:9.5pt; color:#5C7A4E; margin-top:2mm; }
+.theme-9 .page-content{ font-size:calc(11.5pt * var(--fs-scale)); line-height:calc(1.7 * var(--lh-scale)); }
+.theme-9 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:9mm; height:9mm; border-radius:50% 50% 50% 4px; background:#5C7A4E; color:#fff; display:flex; align-items:center; justify-content:center; font-size:9pt; }
+
+/* ============================================================
+   TEMPLATE 10 — VINTAGE KRAFT SEPIA
+   ============================================================ */
+.theme-10{ background:repeating-linear-gradient(0deg,#EFE0C8,#EFE0C8 2px,#EAD9BE 2px,#EAD9BE 4px); color:#3E2B1F; font-family:'EB Garamond',serif; }
+.theme-10 .page-inner{ border:2px dashed #A9855D; padding:9mm; box-shadow:inset 0 0 30px rgba(62,43,31,.08); }
+.theme-10 .chap-num{ display:inline-block; font-family:'Special Elite',monospace; font-size:12pt; color:#7A5230; border:2px solid #7A5230; padding:1mm 4mm; transform:rotate(-3deg); }
+.theme-10 .chap-title{ font-family:'Special Elite',monospace; font-size:17pt; color:#3E2B1F; margin-top:3mm; }
+.theme-10 .chap-sub{ color:#7A5230; font-size:10.5pt; font-style:italic; margin-top:1mm; }
+.theme-10 .chap-rule{ height:1px; width:24mm; background:#A9855D; margin:3mm 0; }
+.theme-10 .writer{ font-family:'Special Elite',monospace; font-size:9pt; color:#7A5230; margin-top:2mm; }
+.theme-10 .page-content{ font-size:calc(11.5pt * var(--fs-scale)); line-height:calc(1.7 * var(--lh-scale)); }
+.theme-10 .pg-num{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-family:'Special Elite',monospace; font-size:9pt; color:#7A5230; border:1px solid #A9855D; padding:0.5mm 2.5mm; }
+
+/* ============ PRINT ============ */
+@media print{
+  body *{ visibility:hidden; }
+  #printArea, #printArea *{ visibility:visible; }
+  #printArea{ position:absolute; left:0; top:0; margin:0; }
+  .a4-page{ box-shadow:none; margin:0; page-break-after:always; }
+  @page{ size:A4; margin:0; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     SCREEN 1 — TEMPLATE GALLERY
+========================================================== -->
+<div id="screenTemplates" class="screen active min-h-screen hero-noise">
+  <div class="max-w-7xl mx-auto px-6 py-16">
+    <div class="text-center mb-14">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-violet-200 text-violet-700 text-xs font-semibold tracking-wide mb-5 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-violet-500"></span> 10 PREMIUM TEMPLATES · STEP 1 OF 2
+      </div>
+      <h1 class="text-5xl font-extrabold text-slate-900 tracking-tight">NotesForge</h1>
+      <p class="text-slate-500 mt-3 max-w-2xl mx-auto text-lg">Publication-grade notes, generated automatically. Pick a design — layout, fonts, borders, chapter styling and page numbers are already crafted for you.</p>
+    </div>
+    <div id="tplGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+  </div>
+</div>
+
+<!-- =========================================================
+     SCREEN 2 — EDITOR
+========================================================== "-->
+<div id="screenEditor" class="screen min-h-screen">
+  <!-- Top bar -->
+  <div class="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex items-center gap-3 flex-wrap">
+      <button onclick="goToTemplates()" class="text-slate-500 hover:text-slate-900 text-sm font-medium flex items-center gap-1">← Templates</button>
+      <div class="h-5 w-px bg-slate-200"></div>
+      <div class="flex items-center gap-2">
+        <span id="activeTplDot" class="w-3 h-3 rounded-full"></span>
+        <span id="activeTplName" class="text-sm font-semibold text-slate-800"></span>
+      </div>
+      <div class="flex-1"></div>
+      <input id="projectNameInput" class="text-sm font-medium border border-slate-200 rounded-lg px-3 py-1.5 w-44 focus:outline-none focus:ring-2 focus:ring-violet-400" value="Untitled Notes"/>
+      <span id="autosaveLabel" class="text-xs text-slate-400 hidden sm:inline">Autosaved</span>
+      <button onclick="saveProject()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Save Project</button>
+      <label class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Open Project
+        <input type="file" accept="application/json" class="hidden" onchange="openProject(event)">
+      </label>
+      <button onclick="printBook()" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white">Print</button>
+      <button onclick="downloadPDF()" id="pdfBtn" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white">Download PDF</button>
+    </div>
+  </div>
+
+  <div class="max-w-[1600px] mx-auto px-5 py-6 grid grid-cols-1 xl:grid-cols-[340px_1fr_320px] gap-6">
+
+    <!-- LEFT: content input + page manager -->
+    <div class="space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h3 class="text-sm font-bold text-slate-800 mb-2">1 · Paste your content</h3>
+        <p class="text-xs text-slate-400 mb-2">Separate paragraphs with a blank line for best results. Unlimited length — pagination is automatic.</p>
+        <textarea id="rawContent" oninput="updateWordCount()" rows="10" placeholder="Paste your notes here…" class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"></textarea>
+        <p id="wordCountLabel" class="text-xs text-slate-400 mt-1 text-right">0 words · ~0 min read</p>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <input id="bookWriter" placeholder="Writer / Author name" class="col-span-2 text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+          <input id="bookChapterTitle" placeholder="Default chapter title" class="col-span-2 text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+        </div>
+        <div class="flex items-center gap-4 mt-3 text-xs text-slate-500">
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="optCoverPage" class="rounded"> Cover page</label>
+          <label class="flex items-center gap-1.5"><input type="checkbox" id="optTOC" class="rounded"> Table of contents</label>
+        </div>
+        <button onclick="generateBook()" class="mt-3 w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-md shadow-violet-200">⚡ Generate Pages</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <h3 class="text-sm font-bold text-slate-800 mb-2">Design Controls</h3>
+        <label class="text-xs font-semibold text-slate-500">Text size</label>
+        <input type="range" id="fontScaleSlider" min="0.85" max="1.25" step="0.05" value="1" oninput="onScaleChange()" class="w-full accent-violet-600">
+        <label class="text-xs font-semibold text-slate-500 mt-2 block">Line spacing</label>
+        <input type="range" id="lineHeightSlider" min="0.9" max="1.3" step="0.05" value="1" oninput="onScaleChange()" class="w-full accent-violet-600">
+        <p class="text-xs text-slate-400 mt-2">Changing these re-flows the whole book to keep every page overflow-free.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-800">Page Manager</h3>
+          <div class="flex gap-1">
+            <button title="Add blank page" onclick="addBlankPage()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-violet-100 text-slate-600 text-sm font-bold">+</button>
+            <button title="Duplicate current page" onclick="duplicateCurrentPage()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-violet-100 text-slate-600 text-sm">⧉</button>
+            <button title="Delete current page" onclick="deleteCurrentPage()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-100 text-slate-600 text-sm">🗑</button>
+          </div>
+        </div>
+        <div id="pageManagerList" class="grid grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+        <p id="pageCountLabel" class="text-xs text-slate-400 mt-3">No pages generated yet.</p>
+      </div>
+    </div>
+
+    <!-- CENTER: live preview -->
+    <div class="bg-slate-100 rounded-2xl border border-slate-200 p-6 flex flex-col items-center">
+      <div class="flex items-center gap-3 mb-4">
+        <button onclick="navPage(-1)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center">‹</button>
+        <span class="text-sm font-semibold text-slate-700">Page <span id="curPageNum">0</span> of <span id="totalPageNum">0</span></span>
+        <button onclick="navPage(1)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center">›</button>
+        <div class="h-5 w-px bg-slate-300 mx-1"></div>
+        <button onclick="zoom(-0.08)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-sm">−</button>
+        <button onclick="zoom(0.08)" class="w-8 h-8 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-sm">+</button>
+      </div>
+      <div class="overflow-auto w-full flex justify-center" style="max-height:80vh;">
+        <div id="previewScaleWrap">
+          <div id="previewHost"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: page meta editor -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 h-fit space-y-3">
+      <h3 class="text-sm font-bold text-slate-800 mb-1">Edit this page</h3>
+      <p class="text-xs text-slate-400 mb-2">Only these fields are editable. Everything else follows the template automatically.</p>
+      <div>
+        <label class="text-xs font-semibold text-slate-500">Chapter Number</label>
+        <input id="metaChapNum" oninput="updateMeta()" class="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-500">Chapter Title</label>
+        <input id="metaChapTitle" oninput="updateMeta()" class="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-500">Writer Name</label>
+        <input id="metaWriter" oninput="updateMeta()" class="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-500">Heading</label>
+        <input id="metaHeading" oninput="updateMeta()" class="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-slate-500">Subheading</label>
+        <input id="metaSubheading" oninput="updateMeta()" class="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-400"/>
+      </div>
+      <div class="pt-2 border-t border-slate-100">
+        <label class="flex items-center gap-2 text-xs text-slate-500">
+          <input type="checkbox" id="applyToAll" class="rounded"> Apply title/writer to every page
+        </label>
+      </div>
+      <div class="pt-2 border-t border-slate-100">
+        <label class="text-xs font-semibold text-slate-500">Page text (manual fine-tune)</label>
+        <textarea id="metaPageText" onchange="updatePageText()" rows="6" class="w-full mt-1 text-xs border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"></textarea>
+        <p class="text-xs text-slate-400 mt-1">Edits only this page's text — won't reflow other pages.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden render targets -->
+<div id="measurer-wrap"></div>
+<div id="printArea" style="position:absolute;left:-99999px;top:0;"></div>
+
+<script>
+/* =========================================================
+   TEMPLATE DEFINITIONS
+========================================================= */
+const TEMPLATES = [
+  {id:1, key:'theme-1', name:'Royal Blue', desc:'Regal navy & gold, ornate double border', bg:'#0B1F3A', accent:'#C9A227', font:"'Playfair Display', serif"},
+  {id:2, key:'theme-2', name:'Modern Green', desc:'Clean sans-serif, rounded badges', bg:'#0F5132', accent:'#34A874', font:"'Poppins', sans-serif"},
+  {id:3, key:'theme-3', name:'Elegant Purple', desc:'Soft lavender, italic serif elegance', bg:'#4B2E5B', accent:'#C7A2D1', font:"'Cormorant Garamond', serif"},
+  {id:4, key:'theme-4', name:'Golden Academic', desc:'Parchment paper, classic double rules', bg:'#7A2E2E', accent:'#B08D3E', font:"'EB Garamond', serif"},
+  {id:5, key:'theme-5', name:'Dark Luxury', desc:'Black & gold, museum-label minimalism', bg:'#111111', accent:'#D4AF37', font:"'Cinzel', serif"},
+  {id:6, key:'theme-6', name:'Minimal White', desc:'Pure white, quiet professional lines', bg:'#FFFFFF', accent:'#1A1A1A', font:"'Inter', sans-serif"},
+  {id:7, key:'theme-7', name:'Rose Gold Blush', desc:'Soft blush gradient, handwritten script accents', bg:'#FDF2F5', accent:'#B76E79', font:"'Great Vibes', cursive"},
+  {id:8, key:'theme-8', name:'Corporate Navy Slate', desc:'Crisp business-report style with a bold side bar', bg:'#16233F', accent:'#C9A227', font:"'Montserrat', sans-serif"},
+  {id:9, key:'theme-9', name:'Botanical Sage', desc:'Earthy green tones, organic rounded badges', bg:'#5C7A4E', accent:'#9DB48F', font:"'Marcellus', serif"},
+  {id:10, key:'theme-10', name:'Vintage Kraft Sepia', desc:'Aged kraft paper, typewriter stamp styling', bg:'#EFE0C8', accent:'#7A5230', font:"'Special Elite', monospace"},
+];
+
+let state = {
+  templateId: null,
+  writer: '',
+  chapterTitle: '',
+  pages: [], // {id, html, chapNum, chapTitle, writer, heading, subheading, locked}
+  currentPage: 0,
+  zoomScale: 0.62,
+  fontScale: 1,
+  lineScale: 1
+};
+let autosaveTimer = null;
+
+/* =========================================================
+   WORD COUNT
+========================================================= */
+function updateWordCount(){
+  const raw = document.getElementById('rawContent').value.trim();
+  const words = raw ? raw.split(/\s+/).filter(Boolean).length : 0;
+  const mins = Math.max(1, Math.round(words/200));
+  document.getElementById('wordCountLabel').innerText = `${words} words · ~${words? mins : 0} min read`;
+  scheduleAutosave();
+}
+
+/* =========================================================
+   TEMPLATE GALLERY RENDER
+========================================================= */
+function renderTemplateGallery(){
+  const grid = document.getElementById('tplGrid');
+  grid.innerHTML = TEMPLATES.map(t => `
+    <div class="tpl-card bg-white rounded-2xl border border-slate-200 p-4" onclick="chooseTemplate(${t.id})">
+      <div class="tpl-swatch mb-3" style="background:${t.bg};">
+        <div style="position:absolute;inset:8%;border:1px solid ${t.accent};display:flex;flex-direction:column;justify-content:flex-start;padding:10%;">
+          <div style="font-family:${t.font};color:${t.accent};font-weight:800;font-size:22px;">Aa</div>
+          <div style="height:2px;width:30%;background:${t.accent};margin:8px 0;"></div>
+          <div style="height:4px;width:80%;background:${t.accent}55;margin-bottom:4px;border-radius:2px;"></div>
+          <div style="height:4px;width:60%;background:${t.accent}55;border-radius:2px;"></div>
+        </div>
+      </div>
+      <div class="font-bold text-slate-900">${t.name}</div>
+      <div class="text-xs text-slate-500 mt-1">${t.desc}</div>
+      <button class="mt-3 w-full py-2 rounded-lg bg-slate-900 hover:bg-violet-600 text-white text-sm font-semibold">Use this template</button>
+    </div>
+  `).join('');
+}
+
+function chooseTemplate(id){
+  state.templateId = id;
+  const t = TEMPLATES.find(x=>x.id===id);
+  document.getElementById('activeTplName').innerText = t.name;
+  document.getElementById('activeTplDot').style.background = t.accent;
+  document.getElementById('screenTemplates').classList.remove('active');
+  document.getElementById('screenEditor').classList.add('active');
+  scheduleAutosave();
+}
+
+function goToTemplates(){
+  document.getElementById('screenEditor').classList.remove('active');
+  document.getElementById('screenTemplates').classList.add('active');
+}
+
+/* =========================================================
+   PAGE HTML BUILDER (used for real preview, print & measurer)
+========================================================= */
+function currentThemeKey(){
+  return TEMPLATES.find(t=>t.id===state.templateId).key;
+}
+
+function escapeHtml(str){
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function buildPageDOM(page, index, forMeasure){
+  const themeKey = currentThemeKey();
+  const wrap = document.createElement('div');
+  wrap.className = `a4-page ${themeKey}`;
+  wrap.innerHTML = `
+    <div class="page-inner">
+      <div class="page-header">
+        <div class="chap-num">${escapeHtml(page.chapNum || '')}</div>
+        <div class="chap-title">${escapeHtml(page.chapTitle || '')}</div>
+        <div class="chap-sub">${escapeHtml(page.heading || '')}${page.subheading? ' — '+escapeHtml(page.subheading):''}</div>
+        <div class="chap-rule"></div>
+        <div class="writer">${page.writer ? 'By '+escapeHtml(page.writer) : ''}</div>
+      </div>
+      <div class="page-content">${page.html || ''}</div>
+      <div class="page-footer">
+        <div class="pg-num">${index+1}</div>
+      </div>
+    </div>
+  `;
+  if(page.isCover || page.isTOC){
+    const header = wrap.querySelector('.page-header');
+    header.style.height = page.isTOC ? '18mm' : '0mm';
+    if(page.isTOC){
+      header.querySelector('.chap-num').style.display='none';
+      header.querySelector('.chap-sub').style.display='none';
+      header.querySelector('.writer').style.display='none';
+      header.querySelector('.chap-title').innerText = 'Table of Contents';
+    } else {
+      header.style.display='none';
+    }
+  }
+  // First page shows full header; subsequent pages show compact continuation header
+  if(index>0 && !page.isCover && !page.isTOC){
+    const header = wrap.querySelector('.page-header');
+    header.style.height = '18mm';
+    wrap.querySelector('.page-content').closest('.page-inner').style.paddingTop = '0';
+    header.querySelector('.chap-num').style.display='none';
+    header.querySelector('.chap-sub').style.display='none';
+    header.querySelector('.writer').style.display='none';
+    header.querySelector('.chap-title').style.fontSize='12pt';
+    header.querySelector('.chap-title').innerText = (page.chapTitle||'') + ' (contd.)';
+    header.querySelector('.chap-rule').style.margin='2mm 0';
+  }
+  return wrap;
+}
+
+/* =========================================================
+   PAGINATION ENGINE (DOM-measured, overflow-safe)
+========================================================= */
+function splitParagraphs(raw){
+  let parts = raw.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+  if(parts.length <= 1){
+    parts = raw.split(/\n/).map(p=>p.trim()).filter(Boolean);
+  }
+  return parts;
+}
+
+function makeMeasurer(){
+  const holder = document.getElementById('measurer-wrap');
+  holder.innerHTML = '';
+  const themeKey = currentThemeKey();
+  const page = document.createElement('div');
+  page.className = `a4-page ${themeKey}`;
+  page.innerHTML = `<div class="page-inner"><div class="page-header" style="height:50mm"></div><div class="page-content" id="measureContent"></div><div class="page-footer" style="height:12mm"></div></div>`;
+  holder.appendChild(page);
+  return document.getElementById('measureContent');
+}
+
+function fits(measureEl, html){
+  measureEl.innerHTML = html;
+  return measureEl.scrollHeight <= measureEl.clientHeight + 1;
+}
+
+function paginateContent(raw){
+  const queue = splitParagraphs(raw);
+  const measureEl = makeMeasurer();
+  const pagesHTML = [];
+  let currentHTML = '';
+  let guard = 0;
+  while(queue.length && guard < 20000){
+    guard++;
+    const p = queue.shift();
+    if(!p){ continue; }
+    const candidate = currentHTML + `<p>${escapeHtml(p)}</p>`;
+    if(fits(measureEl, candidate)){
+      currentHTML = candidate;
+      continue;
+    }
+    // paragraph doesn't fit as a whole — binary search max words that fit
+    const words = p.split(' ');
+    let lo=0, hi=words.length, best=0;
+    while(lo<=hi){
+      const mid = (lo+hi)>>1;
+      const test = currentHTML + (mid>0 ? `<p>${escapeHtml(words.slice(0,mid).join(' '))}</p>` : '');
+      if(fits(measureEl, test)){ best = mid; lo = mid+1; } else { hi = mid-1; }
+    }
+    if(best>0){
+      currentHTML += `<p>${escapeHtml(words.slice(0,best).join(' '))}</p>`;
+    }
+    pagesHTML.push(currentHTML);
+    currentHTML = '';
+    const remainder = words.slice(best).join(' ').trim();
+    if(remainder){
+      queue.unshift(remainder);
+    } else if(best===0 && words.length){
+      // page was already totally full (shouldn't normally happen) — force one word through
+      pagesHTML[pagesHTML.length-1] = `<p>${escapeHtml(words[0])}</p>`;
+      const rest = words.slice(1).join(' ').trim();
+      if(rest) queue.unshift(rest);
+    }
+  }
+  if(currentHTML) pagesHTML.push(currentHTML);
+  if(pagesHTML.length===0) pagesHTML.push('<p></p>');
+  return pagesHTML;
+}
+
+/* =========================================================
+   GENERATE BOOK
+========================================================= */
+function generateBook(){
+  if(!state.templateId){ alert('Please pick a template first.'); return; }
+  const raw = document.getElementById('rawContent').value.trim();
+  if(!raw){ alert('Please paste some content to generate pages.'); return; }
+  const writer = document.getElementById('bookWriter').value.trim();
+  const chapterTitle = document.getElementById('bookChapterTitle').value.trim() || 'Chapter One';
+  state.writer = writer;
+  state.chapterTitle = chapterTitle;
+  state.rawContent = raw;
+
+  const htmlPages = paginateContent(raw);
+  state.pages = htmlPages.map((html, i) => ({
+    id: 'p'+Date.now()+i,
+    html,
+    chapNum: i===0 ? '01' : '',
+    chapTitle: i===0 ? chapterTitle : chapterTitle,
+    writer: writer,
+    heading: i===0 ? 'Notes' : '',
+    subheading: ''
+  }));
+
+  const wantTOC = document.getElementById('optTOC').checked;
+  const wantCover = document.getElementById('optCoverPage').checked;
+  let frontPages = 0;
+  if(wantCover){ state.pages.unshift(makeCoverPage()); frontPages++; }
+  if(wantTOC){ state.pages.splice(frontPages, 0, makeTOCPage(frontPages)); }
+
+  state.currentPage = 0;
+  renderPageManager();
+  renderPreview();
+  scheduleAutosave();
+}
+
+function makeCoverPage(){
+  return {
+    id:'cover'+Date.now(),
+    html:`<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;"><p style="font-size:1.4em;font-weight:700;">${escapeHtml(state.chapterTitle)}</p><p style="margin-top:6mm;">${state.writer? 'By '+escapeHtml(state.writer):''}</p></div>`,
+    chapNum:'', chapTitle:'', writer:'', heading:'', subheading:'', isCover:true
+  };
+}
+
+function makeTOCPage(frontPages){
+  // state.pages at this point = [cover? ...contentPages] — TOC not yet inserted.
+  const contentPages = state.pages.slice(frontPages);
+  const list = contentPages.map((p,i)=>`<p>${escapeHtml(p.chapTitle||('Page'))} .......... ${frontPages + i + 2}</p>`).join('');
+  return {
+    id:'toc'+Date.now(),
+    html: list || '<p><em>No chapters yet.</em></p>',
+    chapNum:'', chapTitle:'Table of Contents', writer:'', heading:'', subheading:'', isTOC:true
+  };
+}
+
+/* =========================================================
+   PAGE MANAGER
+========================================================= */
+function renderPageManager(){
+  const list = document.getElementById('pageManagerList');
+  const label = document.getElementById('pageCountLabel');
+  if(state.pages.length===0){
+    list.innerHTML = '';
+    label.innerText = 'No pages generated yet.';
+    return;
+  }
+  label.innerText = state.pages.length + ' page(s) generated.';
+  list.innerHTML = state.pages.map((p,i)=>`
+    <button onclick="selectPage(${i})" class="aspect-[210/297] rounded-md border text-xs font-semibold flex items-center justify-center
+      ${i===state.currentPage ? 'bg-violet-600 text-white border-violet-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+      ${i+1}
+    </button>
+  `).join('');
+}
+
+function selectPage(i){
+  state.currentPage = i;
+  renderPageManager();
+  renderPreview();
+}
+
+function navPage(delta){
+  const next = state.currentPage + delta;
+  if(next<0 || next>=state.pages.length) return;
+  selectPage(next);
+}
+
+/* =========================================================
+   LIVE PREVIEW
+========================================================= */
+function renderPreview(){
+  const host = document.getElementById('previewHost');
+  host.innerHTML = '';
+  document.getElementById('curPageNum').innerText = state.pages.length ? state.currentPage+1 : 0;
+  document.getElementById('totalPageNum').innerText = state.pages.length;
+  applyZoom();
+
+  if(state.pages.length===0) return;
+  const page = state.pages[state.currentPage];
+  const dom = buildPageDOM(page, state.currentPage);
+  host.appendChild(dom);
+
+  // sync meta editor fields
+  document.getElementById('metaChapNum').value = page.chapNum || '';
+  document.getElementById('metaChapTitle').value = page.chapTitle || '';
+  document.getElementById('metaWriter').value = page.writer || '';
+  document.getElementById('metaHeading').value = page.heading || '';
+  document.getElementById('metaSubheading').value = page.subheading || '';
+  document.getElementById('metaPageText').value = htmlToPlainParagraphs(page.html || '');
+}
+
+function htmlToPlainParagraphs(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return Array.from(tmp.querySelectorAll('p')).map(p=>p.textContent).join('\n\n');
+}
+
+function updatePageText(){
+  if(state.pages.length===0) return;
+  const page = state.pages[state.currentPage];
+  const text = document.getElementById('metaPageText').value;
+  const paras = text.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+  page.html = paras.map(p=>`<p>${escapeHtml(p)}</p>`).join('');
+  renderPreview();
+  scheduleAutosave();
+}
+
+/* =========================================================
+   MANUAL PAGE MANAGEMENT
+========================================================= */
+function addBlankPage(){
+  if(!state.templateId){ alert('Please pick a template first.'); return; }
+  const idx = state.pages.length ? state.currentPage+1 : 0;
+  state.pages.splice(idx, 0, {
+    id:'p'+Date.now(), html:'<p></p>', chapNum:'', chapTitle:'', writer:state.writer||'', heading:'', subheading:''
+  });
+  state.currentPage = idx;
+  renderPageManager();
+  renderPreview();
+  scheduleAutosave();
+}
+
+function duplicateCurrentPage(){
+  if(state.pages.length===0) return;
+  const src = state.pages[state.currentPage];
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = 'p'+Date.now();
+  state.pages.splice(state.currentPage+1, 0, copy);
+  state.currentPage = state.currentPage+1;
+  renderPageManager();
+  renderPreview();
+  scheduleAutosave();
+}
+
+function deleteCurrentPage(){
+  if(state.pages.length===0) return;
+  if(!confirm('Delete this page? This cannot be undone.')) return;
+  state.pages.splice(state.currentPage,1);
+  if(state.currentPage >= state.pages.length) state.currentPage = Math.max(0, state.pages.length-1);
+  renderPageManager();
+  renderPreview();
+  scheduleAutosave();
+}
+
+/* =========================================================
+   TEXT SIZE / LINE SPACING (re-flows whole book)
+========================================================= */
+function onScaleChange(){
+  const fs = parseFloat(document.getElementById('fontScaleSlider').value);
+  const lh = parseFloat(document.getElementById('lineHeightSlider').value);
+  state.fontScale = fs;
+  state.lineScale = lh;
+  document.documentElement.style.setProperty('--fs-scale', fs);
+  document.documentElement.style.setProperty('--lh-scale', lh);
+  if(state.rawContent && state.pages.length){
+    const htmlPages = paginateContent(state.rawContent);
+    const oldFirst = state.pages.find(p=>!p.isCover && !p.isTOC) || {};
+    state.pages = htmlPages.map((html,i)=>({
+      id:'p'+Date.now()+i, html,
+      chapNum: i===0? (oldFirst.chapNum||'01'):'',
+      chapTitle: state.chapterTitle,
+      writer: state.writer,
+      heading: i===0? (oldFirst.heading||'Notes'):'',
+      subheading:''
+    }));
+    state.currentPage = 0;
+    renderPageManager();
+    renderPreview();
+  }
+  scheduleAutosave();
+}
+
+/* =========================================================
+   AUTOSAVE (localStorage) + RESTORE
+========================================================= */
+function scheduleAutosave(){
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(doAutosave, 800);
+}
+function doAutosave(){
+  try{
+    const data = {
+      name: document.getElementById('projectNameInput') ? document.getElementById('projectNameInput').value : 'Untitled Notes',
+      templateId: state.templateId,
+      writer: state.writer,
+      chapterTitle: state.chapterTitle,
+      pages: state.pages,
+      rawContent: state.rawContent || (document.getElementById('rawContent')? document.getElementById('rawContent').value : ''),
+      fontScale: state.fontScale,
+      lineScale: state.lineScale
+    };
+    localStorage.setItem('notesforge_autosave', JSON.stringify(data));
+    const label = document.getElementById('autosaveLabel');
+    if(label){ label.innerText = 'Autosaved ' + new Date().toLocaleTimeString(); }
+  }catch(e){ /* storage unavailable — ignore silently */ }
+}
+function tryRestoreSession(){
+  try{
+    const raw = localStorage.getItem('notesforge_autosave');
+    if(!raw) return;
+    const data = JSON.parse(raw);
+    if(!data.templateId || !data.pages || !data.pages.length) return;
+    if(!confirm('We found an unsaved session from your last visit. Restore it?')) return;
+    state.templateId = data.templateId;
+    state.writer = data.writer || '';
+    state.chapterTitle = data.chapterTitle || '';
+    state.pages = data.pages || [];
+    state.rawContent = data.rawContent || '';
+    state.fontScale = data.fontScale || 1;
+    state.lineScale = data.lineScale || 1;
+    document.getElementById('fontScaleSlider').value = state.fontScale;
+    document.getElementById('lineHeightSlider').value = state.lineScale;
+    document.documentElement.style.setProperty('--fs-scale', state.fontScale);
+    document.documentElement.style.setProperty('--lh-scale', state.lineScale);
+    document.getElementById('rawContent').value = state.rawContent;
+    document.getElementById('bookWriter').value = state.writer;
+    document.getElementById('bookChapterTitle').value = state.chapterTitle;
+    updateWordCount();
+    const t = TEMPLATES.find(x=>x.id===state.templateId);
+    if(t){
+      document.getElementById('activeTplName').innerText = t.name;
+      document.getElementById('activeTplDot').style.background = t.accent;
+    }
+    document.getElementById('screenTemplates').classList.remove('active');
+    document.getElementById('screenEditor').classList.add('active');
+    renderPageManager();
+    renderPreview();
+  }catch(e){ /* ignore corrupt data */ }
+}
+
+function updateMeta(){
+  if(state.pages.length===0) return;
+  const page = state.pages[state.currentPage];
+  page.chapNum = document.getElementById('metaChapNum').value;
+  page.chapTitle = document.getElementById('metaChapTitle').value;
+  page.writer = document.getElementById('metaWriter').value;
+  page.heading = document.getElementById('metaHeading').value;
+  page.subheading = document.getElementById('metaSubheading').value;
+
+  if(document.getElementById('applyToAll').checked){
+    state.pages.forEach(p=>{ p.chapTitle = page.chapTitle; p.writer = page.writer; });
+  }
+  renderPreview();
+  scheduleAutosave();
+}
+
+function zoom(delta){
+  state.zoomScale = Math.min(1, Math.max(0.3, state.zoomScale + delta));
+  applyZoom();
+}
+function applyZoom(){
+  document.getElementById('previewScaleWrap').style.transform = `scale(${state.zoomScale})`;
+}
+
+/* =========================================================
+   PRINT
+========================================================= */
+function printBook(){
+  if(state.pages.length===0){ alert('Generate pages first.'); return; }
+  const area = document.getElementById('printArea');
+  area.innerHTML = '';
+  state.pages.forEach((p,i)=> area.appendChild(buildPageDOM(p,i)));
+  window.print();
+}
+
+/* =========================================================
+   PDF EXPORT
+========================================================= */
+async function downloadPDF(){
+  if(state.pages.length===0){ alert('Generate pages first.'); return; }
+  const btn = document.getElementById('pdfBtn');
+  const originalLabel = btn.innerText;
+  btn.innerText = 'Rendering…';
+  btn.disabled = true;
+
+  const area = document.getElementById('printArea');
+  area.innerHTML = '';
+  area.style.left = '0px';
+  area.style.top = '-99999px';
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+
+  for(let i=0;i<state.pages.length;i++){
+    const dom = buildPageDOM(state.pages[i], i);
+    area.innerHTML = '';
+    area.appendChild(dom);
+    await new Promise(r=>setTimeout(r,30));
+    const canvas = await html2canvas(dom, {scale:2, useCORS:true});
+    const img = canvas.toDataURL('image/jpeg', 0.95);
+    if(i>0) pdf.addPage();
+    pdf.addImage(img, 'JPEG', 0, 0, 210, 297);
+    btn.innerText = `Rendering ${i+1}/${state.pages.length}`;
+  }
+  area.style.left = '-99999px';
+  pdf.save((document.getElementById('projectNameInput').value || 'notes') + '.pdf');
+  btn.innerText = originalLabel;
+  btn.disabled = false;
+}
+
+/* =========================================================
+   SAVE / OPEN PROJECT
+========================================================= */
+function saveProject(){
+  const data = {
+    name: document.getElementById('projectNameInput').value,
+    templateId: state.templateId,
+    writer: state.writer,
+    chapterTitle: state.chapterTitle,
+    pages: state.pages,
+    rawContent: document.getElementById('rawContent').value,
+    fontScale: state.fontScale,
+    lineScale: state.lineScale
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (data.name || 'project') + '.notesproj.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function openProject(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      state.templateId = data.templateId;
+      state.writer = data.writer || '';
+      state.chapterTitle = data.chapterTitle || '';
+      state.pages = data.pages || [];
+      state.currentPage = 0;
+      state.rawContent = data.rawContent || '';
+      state.fontScale = data.fontScale || 1;
+      state.lineScale = data.lineScale || 1;
+      document.getElementById('projectNameInput').value = data.name || 'Untitled Notes';
+      document.getElementById('rawContent').value = data.rawContent || '';
+      document.getElementById('bookWriter').value = data.writer || '';
+      document.getElementById('bookChapterTitle').value = data.chapterTitle || '';
+      document.getElementById('fontScaleSlider').value = state.fontScale;
+      document.getElementById('lineHeightSlider').value = state.lineScale;
+      document.documentElement.style.setProperty('--fs-scale', state.fontScale);
+      document.documentElement.style.setProperty('--lh-scale', state.lineScale);
+      updateWordCount();
+      const t = TEMPLATES.find(x=>x.id===state.templateId);
+      if(t){
+        document.getElementById('activeTplName').innerText = t.name;
+        document.getElementById('activeTplDot').style.background = t.accent;
+      }
+      document.getElementById('screenTemplates').classList.remove('active');
+      document.getElementById('screenEditor').classList.add('active');
+      renderPageManager();
+      renderPreview();
+    }catch(err){
+      alert('This file could not be opened. Please choose a valid project file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+renderTemplateGallery();
+tryRestoreSession();
+</script>
+</body>
+</html>
